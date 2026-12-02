@@ -1425,14 +1425,16 @@ function foyLayout(n) {
   return { rowH, k };
 }
 function foyRowTop(i, rowH) { return FOY_TOP + i * rowH; }
-async function buildFoyBundle(foys, lineMap, qno) {
+async function buildFoyBundle(foys, lineMap, qno, ceEntries = []) {
   if (!window.PDFLib || !window.PDFLib.PDFDocument || !window.jspdf || !window.jspdf.jsPDF) return null;
   const { PDFDocument, PDFName, PDFNull } = window.PDFLib;
   const srcs = [];
   for (const f of foys) {
     const d = await PDFDocument.load(await f.file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
-    srcs.push({ code: f.code, doc: d, n: d.getPageCount() });
+    const ln = lineMap[f.code] || {};
+    srcs.push({ code: f.code, doc: d, n: d.getPageCount(), name: String(ln.m || f.code), cat: String(ln.c || '') });
   }
+  for (const e of ceEntries) srcs.push({ code: e.code, doc: e.doc, n: e.n, name: String(e.m || e.code), cat: 'CE Belgesi' });
   if (!srcs.length) return null;
   const n = srcs.length;
   const { rowH, k } = foyLayout(n);
@@ -1453,15 +1455,15 @@ async function buildFoyBundle(foys, lineMap, qno) {
   cover.text('ÜRÜN', ML + 16, 262); cover.text('KATEGORİ', ML + 150, 262); cover.text('STOK KODU', ML + 300, 262);
   cover.text('SAYFA', MR - 39, 262, { align: 'center' });
   for (let i = 0; i < n; i++) {
-    const top = foyRowTop(i, rowH); const line = lineMap[srcs[i].code] || {};
+    const top = foyRowTop(i, rowH);
     const pillH = Math.min(18, rowH - 8), pillW = 46 * k + 4;
     const bgH = rowH - 4;
     if (i % 2 === 0) { cover.setFillColor(...PALE); cover.roundedRect(ML, top, CW, bgH, 5, 5, 'F'); }
     const base = top + bgH / 2 + 3.6 * Math.max(k, 0.7);
     cover.setFont('Poppins700', 'normal'); cover.setFontSize(10.5 * k); cover.setTextColor(...INK);
-    cover.text(String(line.m || srcs[i].code), ML + 16, base);
+    cover.text(srcs[i].name, ML + 16, base);
     cover.setFont('Poppins400', 'normal'); cover.setFontSize(8.8 * k); cover.setTextColor(...MUTE);
-    cover.text(String(line.c || ''), ML + 150, base);
+    cover.text(srcs[i].cat, ML + 150, base);
     cover.text(srcs[i].code, ML + 300, base);
     cover.setFillColor(...BLUE); cover.roundedRect(MR - 16 - pillW, top + (bgH - pillH) / 2, pillW, pillH, pillH / 2, pillH / 2, 'F');
     cover.setFont('Poppins700', 'normal'); cover.setFontSize(8 * k); cover.setTextColor(255, 255, 255);
@@ -1513,26 +1515,23 @@ $('shareBtn').addEventListener('click', async () => {
     const file = new File([blob], fname, { type: 'application/pdf' });
     const include = $('foyInclude').checked;
     const foys = include ? await datasheetFiles(state.lines.map(l => l.s)) : [];
-    let foyPdf = null;
     const lineMap = {}; state.lines.forEach(l => { lineMap[l.s] = l; });
-    if (foys.length) { try { foyPdf = await buildFoyBundle(foys, lineMap, qno); } catch (me) { foyPdf = null; } }
-    let foyFile = foyPdf ? new File([foyPdf], 'Mikafon-Foyler-' + (qno || 'teklif').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.pdf', { type: 'application/pdf' }) : null;
-    let ceOut = null;
+    const ceEntries = [];
     if (include) {
-      const ceNames = [...new Set(state.lines.map(l => ceFile(l)).filter(Boolean))];
-      const ceBlobs = [];
-      for (const n of ceNames) { try { const r = await fetch('ce-belgeleri/' + encodeURI(n)); if (r.ok) ceBlobs.push(new Blob([await r.arrayBuffer()], { type: 'application/pdf' })); } catch (e) { /* atlanır */ } }
-      if (ceBlobs.length) {
-        const base = (qno || 'teklif').replace(/[^\p{L}\p{N}_-]+/gu, '_');
-        const parts = foyPdf ? [new Blob([foyPdf], { type: 'application/pdf' }), ...ceBlobs] : ceBlobs;
-        let merged = null; try { merged = await mergePdfs(parts); } catch (me2) { merged = null; }
-        if (merged) {
-          if (foyPdf) foyFile = new File([merged], 'Mikafon-Foyler-' + base + '.pdf', { type: 'application/pdf' });
-          else ceOut = new File([merged], 'Mikafon-CE-Belgeleri-' + base + '.pdf', { type: 'application/pdf' });
-        }
+      const seenCe = new Set();
+      for (const l of state.lines) {
+        const cn = ceFile(l);
+        if (!cn || seenCe.has(cn)) continue; seenCe.add(cn);
+        try {
+          const r = await fetch('ce-belgeleri/' + encodeURI(cn));
+          if (r.ok) { const d = await window.PDFLib.PDFDocument.load(await r.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false }); ceEntries.push({ code: l.s, m: l.m, doc: d, n: d.getPageCount() }); }
+        } catch (e) { /* CE alınamazsa teklif ve föyler yine paylaşılır */ }
       }
     }
-    const files = foyFile ? [file, foyFile] : [file, ...foys.map(f => f.file), ...(ceOut ? [ceOut] : [])];
+    let foyPdf = null;
+    if (foys.length || ceEntries.length) { try { foyPdf = await buildFoyBundle(foys, lineMap, qno, ceEntries); } catch (me) { foyPdf = null; } }
+    const foyFile = foyPdf ? new File([foyPdf], 'Mikafon-Foyler-' + (qno || 'teklif').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.pdf', { type: 'application/pdf' }) : null;
+    const files = foyFile ? [file, foyFile] : [file, ...foys.map(f => f.file)];
     const wanted = include ? state.lines.filter(l => DS_CODES.has(l.s)).length : 0;
     $('shareInfo').textContent = foyFile ? foys.length + ' ürün için Teknik Föyler tek PDF olarak eklendi' : (foys.length ? foys.length + ' ürün için Teknik Föyler eklendi' : (wanted ? 'Teknik Föyler yüklenemedi; yalnızca teklif paylaşılır' : ''));
     const who = ($('contact').value || $('cust').value || '').trim() || 'yetkili';
@@ -1548,7 +1547,7 @@ $('shareBtn').addEventListener('click', async () => {
     $('shareDl').href = URL.createObjectURL(blob); $('shareDl').download = fname;
     $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(textNoFile);
     $('shareMail').href = 'mailto:?subject=' + encodeURIComponent('Teklif ' + qno) + '&body=' + encodeURIComponent(textNoFile);
-    $('shareDs').innerHTML = foyFile ? '<a href="' + URL.createObjectURL(foyFile) + '" download="' + foyFile.name + '" style="display:inline-block;padding:6px 8px;border:2px solid #d9962b;background:#fff7e6;border-radius:10px;color:var(--navy);font-weight:600;font-size:12px;line-height:1.3;text-decoration:none;white-space:nowrap">Teknik Föyler</a>' : foys.map(f => '<a class="btn ghost sm" href="' + URL.createObjectURL(f.file) + '" download="' + f.file.name + '">' + f.code + ' Teknik Föy</a>').join('') + (ceOut ? '<a class="btn ghost sm" href="' + URL.createObjectURL(ceOut) + '" download="' + ceOut.name + '">CE Belgeleri (PDF)</a>' : '');
+    $('shareDs').innerHTML = foyFile ? '<a href="' + URL.createObjectURL(foyFile) + '" download="' + foyFile.name + '" style="display:inline-block;padding:6px 8px;border:2px solid #d9962b;background:#fff7e6;border-radius:10px;color:var(--navy);font-weight:600;font-size:12px;line-height:1.3;text-decoration:none;white-space:nowrap">Teknik Föyler</a>' : foys.map(f => '<a class="btn ghost sm" href="' + URL.createObjectURL(f.file) + '" download="' + f.file.name + '">' + f.code + ' Teknik Föy</a>').join('') ;
     $('shareBox').hidden = false;
   } catch (e) {
     $('msg').textContent = 'Paylaşım hazırlanamadı: ' + (e && e.message ? e.message : 'bilinmeyen hata');
