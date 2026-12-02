@@ -721,7 +721,7 @@ function checkQnoDup() {
   const dup = q && readList().some(x => x.qno === q && (!x.data || x.data.cust !== $('cust').value));
   if (dup) $('msg').textContent = 'Bu teklif no ("' + q + '") başka bir müşteri için kayıtlı. Yeni bir numara seçin.';
 }
-function unlock() { try { localStorage.setItem(AUTH, String(Date.now())); } catch (e) {} try { gtag('event', 'giris'); } catch (e) {} $('gate').style.display = 'none'; }
+function unlock() { try { localStorage.setItem(AUTH, String(Date.now())); } catch (e) {} try { gtag('event', 'giris'); } catch (e) {} 
 function isUnlocked() { try { const t = Number(localStorage.getItem(AUTH) || 0); return t > 0 && Date.now() - t < AUTH_DAYS * 86400000; } catch (e) { return false; } }
 
 (function init() {
@@ -736,12 +736,6 @@ function isUnlocked() { try { const t = Number(localStorage.getItem(AUTH) || 0);
   renderQuote();
   if (isUnlocked()) $('gate').style.display = 'none';
 })();
-
-$('gbtn').addEventListener('click', () => {
-  if ($('code').value.trim() === STAFF_CODE) { unlock(); $('gerr').textContent = ''; }
-  else $('gerr').textContent = 'Kod hatalı.';
-});
-$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('gbtn').click(); });
 
 $('q').addEventListener('input', resetList);
 $('grp').addEventListener('change', resetList);
