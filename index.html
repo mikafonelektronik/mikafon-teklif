@@ -406,7 +406,7 @@ body.rowdrag,body.rowdrag *{-webkit-user-select:none!important;user-select:none!
       <div id="empty"></div>
       <div class="totals" id="totals"></div>
       <div class="noprint" id="fxnote" style="margin-top:10px;border:1.5px solid #b42318;background:#fdf3f2;border-radius:10px;padding:10px 12px;color:#7a1a12;font-size:13px;line-height:1.6" hidden></div>
-      <label class="noprint" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border:1.5px solid #1d5fae;border-radius:12px;background:#eef4fc;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;box-shadow:0 2px 8px rgba(29,95,174,.12)"><input type="checkbox" id="foyInclude" checked style="width:20px;height:20px;margin:0;accent-color:#1d5fae;flex-shrink:0"> <span>Ürün föylerini de ekle<span style="display:block;font-weight:400;font-size:12px;color:#5b6b7f;margin-top:2px">Teklifle birlikte ayrı PDF olarak gider</span></span></label>
+      <label class="noprint" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border:1.5px solid #1d5fae;border-radius:12px;background:#eef4fc;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;box-shadow:0 2px 8px rgba(29,95,174,.12)"><input type="checkbox" id="foyInclude" checked style="width:20px;height:20px;margin:0;accent-color:#1d5fae;flex-shrink:0"> <span>Ürün teknik föy ve CE belgelerini de ekle<span style="display:block;font-weight:400;font-size:12px;color:#5b6b7f;margin-top:2px">Teklifle birlikte föyler ayrı PDF, CE belgeleri ZIP olarak gider</span></span></label>
       <div class="toolbar actbar noprint" style="margin-top:8px">
         <button class="btn" id="jpeg">PDF kaydet</button>
         <button class="btn" id="shareBtn">Müşteriye gönder</button>
@@ -1518,6 +1518,13 @@ $('shareBtn').addEventListener('click', async () => {
     if (foys.length) { try { foyPdf = await buildFoyBundle(foys, lineMap, qno); } catch (me) { foyPdf = null; } }
     const foyFile = foyPdf ? new File([foyPdf], 'Mikafon-Foyler-' + (qno || 'teklif').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.pdf', { type: 'application/pdf' }) : null;
     const files = foyFile ? [file, foyFile] : [file, ...foys.map(f => f.file)];
+    let ceZip = null;
+    if (include) {
+      const ceNames = [...new Set(state.lines.map(l => ceFile(l)).filter(Boolean))];
+      const cf = [];
+      for (const n of ceNames) { try { const r = await fetch('ce-belgeleri/' + encodeURI(n)); if (r.ok) cf.push({ name: n, data: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* atlanır */ } }
+      if (cf.length) { ceZip = new File([makeZip(cf)], 'Mikafon-CE-Belgeleri-' + (qno || 'teklif').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.zip', { type: 'application/zip' }); files.push(ceZip); }
+    }
     const wanted = include ? state.lines.filter(l => DS_CODES.has(l.s)).length : 0;
     $('shareInfo').textContent = foyFile ? foys.length + ' ürün için Teknik Föyler tek PDF olarak eklendi' : (foys.length ? foys.length + ' ürün için Teknik Föyler eklendi' : (wanted ? 'Teknik Föyler yüklenemedi; yalnızca teklif paylaşılır' : ''));
     const who = ($('contact').value || $('cust').value || '').trim() || 'yetkili';
