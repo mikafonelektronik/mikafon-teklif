@@ -415,13 +415,17 @@ body.rowdrag,body.rowdrag *{-webkit-user-select:none!important;user-select:none!
       </div>
       <div class="msg" id="msg"></div>
       <div class="share-box tools-b" id="shareBox" hidden style="flex-direction:column;align-items:stretch;gap:10px">
-        <div class="mute" style="line-height:1.5">Teklif ve Teknik Föyler ayrı PDF olarak hazırlanır. Aşağıdan indirip mesaja ekleyebilirsiniz.</div>
+        <div class="mute" style="line-height:1.5">Bu cihazda dosya WhatsApp'a doğrudan eklenemez. Önce dosyaları indirin, sonra mesajı açıp ekleyin.</div>
         <div class="mute" id="shareInfo" style="font-weight:600;color:var(--navy)"></div>
-        <div style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center">
+        <div class="mute" style="font-weight:600;color:var(--navy)">1. Dosyaları indirin</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <a class="btn sm" id="shareDl" href="#" download="teklif.pdf">Teklif PDF indir</a>
           <div id="shareDs" style="display:contents"></div>
-          <a class="btn sm" id="shareDl" href="#" download="teklif.pdf">PDF indir</a>
-          <a class="btn sm" id="shareWa" href="#" target="_blank" rel="noopener" style="background:#25d366;color:#fff;border:1.5px solid #25d366">WhatsApp</a>
-          <a class="btn sm" id="shareMail" href="#" style="background:#e0f2fe;color:#0369a1;border:1.5px solid #7dd3fc">E-posta</a>
+        </div>
+        <div class="mute" style="font-weight:600;color:var(--navy)">2. Mesajı açıp indirdiğiniz dosyaları ekleyin</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <a class="btn sm" id="shareWa" href="#" target="_blank" rel="noopener" style="background:#25d366;color:#fff;border:1.5px solid #25d366">WhatsApp'ta aç</a>
+          <a class="btn sm" id="shareMail" href="#" style="background:#e0f2fe;color:#0369a1;border:1.5px solid #7dd3fc">E-posta'da aç</a>
         </div>
       </div>
       <div class="saved" id="saved"></div>
