@@ -1734,8 +1734,9 @@ function renderSert() {
   const box = $('sertList'); if (!box) return;
   const lines = state.lines || [];
   if (!lines.length) { box.innerHTML = '<div class="empty">Tekliften ürün eklendiğinde EN 54 sertifikaları burada görünür.</div>'; return; }
-  const rows = [];
+  const rows = []; const seen = new Set();
   lines.forEach(l => sertList(l).forEach(sf => {
+    if (seen.has(sf.f)) return; seen.add(sf.f);
     rows.push('<div class="saved-row"><div class="saved-info"><b>' + esc(sf.fam) + '</b> · ' + esc(sf.c) + '</div><div class="saved-btns"><a class="btn ghost sm" href="' + sf.f + '" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div>');
   }));
   box.innerHTML = rows.length ? rows.join('') : '<div class="empty">Seçili ürünler için EN 54 sertifikası yok.</div>';
