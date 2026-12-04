@@ -1445,7 +1445,7 @@ function foyLayout(n) {
 function foyRowTop(i, rowH) { return FOY_TOP + i * rowH; }
 async function buildFoyBundle(foys, lineMap, qno, ceEntries = []) {
   if (!window.PDFLib || !window.PDFLib.PDFDocument || !window.jspdf || !window.jspdf.jsPDF) return null;
-  const { PDFDocument, PDFName, PDFNull } = window.PDFLib;
+  const { PDFDocument, PDFName, PDFNull, PDFString } = window.PDFLib;
   const srcs = [];
   for (const f of foys) {
     const d = await PDFDocument.load(await f.file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
@@ -1494,9 +1494,11 @@ async function buildFoyBundle(foys, lineMap, qno, ceEntries = []) {
   cover.text('Mikafon', ML, 816);
   const wm = cover.getTextWidth('Mikafon ');
   cover.setFont('Poppins400', 'normal'); cover.setTextColor(...MUTE);
-  cover.text('· Teknik Föy', ML + wm, 816);
+  cover.text('· Teknik Föy ve Belgeler', ML + wm, 816);
   cover.setFont('Poppins700', 'normal'); cover.setTextColor(...INK);
-  cover.text('mikafon.com.tr', MR, 816, { align: 'right' });
+  const fw = cover.getTextWidth('Fiyat Listesi');
+  cover.text('Fiyat Listesi', MR, 816, { align: 'right' });
+  cover.text('mikafon.com.tr', MR - fw - 26, 816, { align: 'right' });
   const out = await PDFDocument.create();
   const coverDoc = await PDFDocument.load(cover.output('arraybuffer'), { updateMetadata: false });
   (await out.copyPages(coverDoc, coverDoc.getPageIndices())).forEach(p => out.addPage(p));
@@ -1510,6 +1512,8 @@ async function buildFoyBundle(foys, lineMap, qno, ceEntries = []) {
     const annot = ctx.obj({ Type: PDFName.of('Annot'), Subtype: PDFName.of('Link'), Rect: [ML, PH - (top + rowH), MR, PH - top], Border: [0, 0, 0], Dest: dest });
     cPage.node.addAnnot(ctx.register(annot));
   });
+  const footerLink = ctx.obj({ Type: PDFName.of('Annot'), Subtype: PDFName.of('Link'), Rect: [MR - fw, PH - 818, MR, PH - 809], Border: [0, 0, 0], A: ctx.obj({ S: PDFName.of('URI'), URI: PDFString.of('https://mikafonelektronik.github.io/fiyatlistesi/index.html') }) });
+  cPage.node.addAnnot(ctx.register(footerLink));
   return new Blob([await out.save()], { type: 'application/pdf' });
 }
 async function mergePdfs(list) {
