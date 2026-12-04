@@ -1555,7 +1555,7 @@ $('shareBtn').addEventListener('click', async () => {
     if (include) {
       const seenSert = new Set();
       for (const l of state.lines) {
-        for (const sf of (SERT_FILES[l.s] || [])) {
+        for (const sf of sertList(l)) {
           if (seenSert.has(sf.f)) continue; seenSert.add(sf.f);
           try {
             const r = await fetch(sf.f);
@@ -1722,13 +1722,20 @@ $('foyAll').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   msg.textContent = files.length + ' föy indirildi.';
 });
+function sertList(l) {
+  if (SERT_FILES[l.s]) return SERT_FILES[l.s];
+  const m = String(l.m || '').trim();
+  if (/^ESCO\/(DOC 8|DOC 16S?|D4250IP.*)$/.test(m)) return SERT_FILES['15950370'];
+  if (/^(CS506EN|DS637EN)$/.test(m)) return SERT_FILES['15940220'];
+  return [];
+}
 function ceFile(l) { return CE_FILES[l.s + '|' + l.m] || CE_FILES[l.s] || null; }
 function renderSert() {
   const box = $('sertList'); if (!box) return;
   const lines = state.lines || [];
   if (!lines.length) { box.innerHTML = '<div class="empty">Tekliften ürün eklendiğinde EN 54 sertifikaları burada görünür.</div>'; return; }
   const rows = [];
-  lines.forEach(l => (SERT_FILES[l.s] || []).forEach(sf => {
+  lines.forEach(l => sertList(l).forEach(sf => {
     rows.push('<div class="saved-row"><div class="saved-info"><b>' + esc(l.m || l.s) + '</b> · ' + esc(sf.c) + '</div><div class="saved-btns"><a class="btn ghost sm" href="' + sf.f + '" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div>');
   }));
   box.innerHTML = rows.length ? rows.join('') : '<div class="empty">Seçili ürünler için EN 54 sertifikası yok.</div>';
@@ -1746,7 +1753,7 @@ $('kurAll').addEventListener('click', async () => {
 });
 $('sertAll').addEventListener('click', async () => {
   const msg = $('sertMsg'); msg.textContent = 'Hazırlanıyor…';
-  const paths = [...new Set(state.lines.flatMap(l => (SERT_FILES[l.s] || []).map(sf => sf.f)))];
+  const paths = [...new Set(state.lines.flatMap(l => sertList(l).map(sf => sf.f)))];
   if (!paths.length) { msg.textContent = 'İndirilecek sertifika yok.'; return; }
   const files = [];
   for (const f of paths) { try { const r = await fetch(f); if (r.ok) files.push({ name: f.split('/').pop(), data: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* atlanır */ } }
