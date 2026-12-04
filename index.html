@@ -1466,9 +1466,9 @@ async function buildFoyBundle(foys, lineMap, qno, ceEntries = []) {
   cover.addImage(FOY_LOGO_PNG, 'PNG', ML, 26, 28 * 5.6667, 28);
   cover.setFillColor(...BLUE); cover.rect(ML, 58, 40, 4, 'F');
   cover.setFont('Poppins700', 'normal'); cover.setFontSize(26); cover.setTextColor(255, 255, 255);
-  cover.text(ceEntries.length ? 'ÜRÜN TEKNİK FÖY VE CE BELGELERİ' : 'ÜRÜN TEKNİK FÖYLERİ', ML, 104);
+  cover.text(ceEntries.length ? 'ÜRÜN TEKNİK FÖY VE BELGELER' : 'ÜRÜN TEKNİK FÖYLERİ', ML, 104);
   cover.setFont('Poppins400', 'normal'); cover.setFontSize(9); cover.setTextColor(190, 210, 235);
-  cover.text(ceEntries.length ? 'Bir ürün adına tıklayarak föyünü veya CE belgesini açabilirsiniz.' : 'Bir ürün adına tıklayarak föyünü açabilirsiniz.', ML, 124);
+  cover.text(ceEntries.length ? 'Bir ürün adına tıklayarak föyünü veya belgesini açabilirsiniz.' : 'Bir ürün adına tıklayarak föyünü açabilirsiniz.', ML, 124);
   cover.setFont('Poppins700', 'normal'); cover.setFontSize(7.5); cover.setTextColor(...BLUE);
   cover.text('ÜRÜN', ML + 16, 196); cover.text('KATEGORİ', ML + 150, 196); cover.text('STOK KODU', ML + 300, 196);
   cover.text('SAYFA', MR - 39, 196, { align: 'center' });
