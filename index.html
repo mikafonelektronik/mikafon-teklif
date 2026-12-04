@@ -431,7 +431,7 @@ body.rowdrag,body.rowdrag *{-webkit-user-select:none!important;user-select:none!
       <div class="saved" id="saved"></div>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kayıtlı teklifler</div><div id="savedList"></div></div>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Teknik föyler</div><div id="foyList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="foyAll">Tümünü indir (ZIP)</button><span class="mute" id="foyMsg"></span></div></div>
-      <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kurumsal belgeler</div><div class="saved-row"><div class="saved-info"><b>TSE-HYB Hizmet Yeterlilik Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-01-tse-hyb.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>TÜR Teknolojik Ürün Deneyim Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-02-tur.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (Türkak)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-03-iso-turkak.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (DAkkS)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-04-iso-dakks.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">CE belgeleri</div><div id="ceList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="ceAll">Tümünü indir (ZIP)</button><span class="mute" id="ceMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">EN 54 sertifikaları</div><div id="sertList"></div></div>
+      <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kurumsal belgeler</div><div class="saved-row"><div class="saved-info"><b>TSE-HYB Hizmet Yeterlilik Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-01-tse-hyb.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>TÜR Teknolojik Ürün Deneyim Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-02-tur.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (Türkak)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-03-iso-turkak.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (DAkkS)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-04-iso-dakks.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="kurAll">Tümünü indir (ZIP)</button><span class="mute" id="kurMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">CE belgeleri</div><div id="ceList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="ceAll">Tümünü indir (ZIP)</button><span class="mute" id="ceMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">EN 54 sertifikaları</div><div id="sertList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="sertAll">Tümünü indir (ZIP)</button><span class="mute" id="sertMsg"></span></div></div>
     </div>
     <div class="jpegbox" id="jpegBox" hidden>
       <div class="jpeg-card">
@@ -1733,6 +1733,30 @@ function renderSert() {
   }));
   box.innerHTML = rows.length ? rows.join('') : '<div class="empty">Seçili ürünler için EN 54 sertifikası yok.</div>';
 }
+$('kurAll').addEventListener('click', async () => {
+  const msg = $('kurMsg'); msg.textContent = 'Hazırlanıyor…';
+  const files = [];
+  for (const k of KURUMSAL_FILES) { try { const r = await fetch(k.f); if (r.ok) files.push({ name: k.f.split('/').pop(), data: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* atlanır */ } }
+  if (!files.length) { msg.textContent = 'Belgeler yüklenemedi.'; return; }
+  const url = URL.createObjectURL(makeZip(files));
+  const a = document.createElement('a'); a.href = url; a.download = 'Mikafon-Kurumsal-Belgeler.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  msg.textContent = files.length + ' belge indirildi.';
+});
+$('sertAll').addEventListener('click', async () => {
+  const msg = $('sertMsg'); msg.textContent = 'Hazırlanıyor…';
+  const paths = [...new Set(state.lines.flatMap(l => (SERT_FILES[l.s] || []).map(sf => sf.f)))];
+  if (!paths.length) { msg.textContent = 'İndirilecek sertifika yok.'; return; }
+  const files = [];
+  for (const f of paths) { try { const r = await fetch(f); if (r.ok) files.push({ name: f.split('/').pop(), data: new Uint8Array(await r.arrayBuffer()) }); } catch (e) { /* atlanır */ } }
+  if (!files.length) { msg.textContent = 'Sertifikalar yüklenemedi.'; return; }
+  const url = URL.createObjectURL(makeZip(files));
+  const a = document.createElement('a'); a.href = url; a.download = 'Mikafon-EN54-Sertifikalari.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  msg.textContent = files.length + ' sertifika indirildi.';
+});
 function renderCe() {
   let box, lines;
   try { box = $('ceList'); lines = state.lines || []; } catch (e) { return; }
