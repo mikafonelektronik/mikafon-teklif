@@ -1533,6 +1533,7 @@ $('shareBtn').addEventListener('click', async () => {
     let blob;
     try { blob = await buildVectorPdf(); }
     catch (ve) { blob = makePdf(await buildJpeg(), 1240, 1754); }
+    const qno = ($('qno').value || '').trim();
     const qd = ($('qdate').value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const dStr = qd ? qd[3] + '.' + qd[2] + '.' + qd[1] : '';
     const cleanName = s => (s || '').replace(/[\/\\:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
