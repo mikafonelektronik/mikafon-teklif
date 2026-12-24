@@ -254,6 +254,19 @@ td input.up{width:110px;text-align:right;padding:6px}
 .saved-info{min-width:0;font-size:14px}
 .saved-btns{display:flex;gap:6px}
 .saved-btns .btn{padding:6px 10px;font-size:13px}
+.durumlar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 100%}
+.durumlar .btn,.dsuz .btn{padding:6px 4px;font-size:13px;text-align:center}
+.durumlar .btn.on{color:#fff}
+.durumlar .btn.on[data-st="bekliyor"]{background:var(--blue);border-color:var(--blue)}
+.durumlar .btn.on[data-st="onay"]{background:#2e9e5b;border-color:#2e9e5b}
+.durumlar .btn.on[data-st="olmadi"]{background:#b42318;border-color:#b42318}
+.dsuz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 6px}
+.dsuz .btn{font-size:12px;padding:6px 2px}
+.dsuz .btn b{display:block;font-size:15px;line-height:1.2}
+.dsuz .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.saved-info .gec{color:#b42318;font-weight:600}
+#savedList .saved-row{padding:12px 0}
+#savedList .saved-info{flex:1 1 220px}
 .cust-h{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
 .sheet{display:none!important}
 @media (max-width:900px){
@@ -752,7 +765,7 @@ const CE_FILES = {"3201019": "KEY E2 3201019 CE.pdf", "20120020": "CS 205A 20120
   if (!$('qno').value) $('qno').value = newQuoteNo();
   renderList();
   renderQuote();
-  if (isUnlocked()) $('gate').style.display = 'none';
+  if (isUnlocked() && $('gate')) $('gate').style.display = 'none';
 })();
 
 $('q').addEventListener('input', resetList);
@@ -1670,6 +1683,7 @@ function saveQuote() {
   const o = { lines: state.lines }; FIELDS.forEach(k => { o[k] = $(k).value; });
   const list = readList(); const item = { qno: o.qno, cust: o.cust, savedAt: new Date().toISOString(), data: o };
   const i = list.findIndex(x => x.qno === o.qno);
+  if (i >= 0 && list[i].durum) item.durum = list[i].durum;
   if (i >= 0) list[i] = item; else list.unshift(item);
   return writeList(list);
 }
@@ -1795,12 +1809,32 @@ $('ceAll').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   msg.textContent = files.length + ' CE belgesi indirildi.';
 });
+// Teklif durumu: bekliyor (işaret yoksa), onay, olmadi. Kayıtlı teklifle birlikte bu tarayıcıda saklanır.
+const DURUM = [['bekliyor', 'Bekliyor'], ['onay', 'Onaylandı'], ['olmadi', 'Olmadı']];
+let durumSuz = '';
+const durumOf = x => (x.durum === 'onay' || x.durum === 'olmadi') ? x.durum : 'bekliyor';
+function gunFark(a, b) { const d = (Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000; return isNaN(d) ? null : Math.round(d); }
+function durumNot(x) {
+  const q = (x.data && x.data.qdate) || ''; const tr = /^\d{4}-\d\d-\d\d$/.test(q) ? q.split('-').reverse().join('.') : q;
+  if (durumOf(x) !== 'bekliyor') return esc(tr);
+  const g = gunFark(q, todayISO()); if (g === null || g < 0) return esc(tr);
+  const son = (parseInt(x.data.valid, 10) || 15) - g;
+  return esc(tr) + ' · ' + (g ? g + ' gündür bekliyor' : 'bugün') + (son < 0 ? '<div class="gec">Geçerlilik süresi doldu</div>' : son <= 3 ? '<div class="gec">' + (son ? 'Geçerliliğin bitmesine ' + son + ' gün kaldı' : 'Geçerlilik bugün bitiyor') + '</div>' : '');
+}
 function renderSaved() {
   const box = $('savedList'); const list = readList();
   if (!list.length) { box.innerHTML = '<div class="empty">Henüz kayıtlı teklif yok.</div>'; return; }
-  box.innerHTML = list.map((x, i) => '<div class="saved-row"><div class="saved-info"><b>' + esc(x.qno || '-') + '</b> · ' + esc(x.cust || 'Müşteri adı yok') + '<div class="mute">' + esc((x.data && x.data.qdate) || '') + '</div></div><div class="saved-btns"><button class="btn ghost" data-open="' + i + '">Aç</button><button class="btn ghost" data-copy="' + i + '">Kopya</button><button class="btn ghost" data-del="' + i + '">Sil</button></div></div>').join('');
+  const say = k => list.filter(x => !k || durumOf(x) === k).length;
+  let rows = list.map((x, i) => ({ x, i })).filter(h => !durumSuz || durumOf(h.x) === durumSuz);
+  if (durumSuz === 'bekliyor') rows.sort((a, b) => String((a.x.data && a.x.data.qdate) || '').localeCompare(String((b.x.data && b.x.data.qdate) || '')));
+  box.innerHTML = '<div class="dsuz">' + [['', 'Tümü']].concat(DURUM).map(d => '<button type="button" class="btn ghost' + (durumSuz === d[0] ? ' on' : '') + '" data-suz="' + d[0] + '" aria-pressed="' + (durumSuz === d[0]) + '"><b>' + say(d[0]) + '</b>' + d[1] + '</button>').join('') + '</div>' +
+    (rows.map(({ x, i }) => '<div class="saved-row"><div class="saved-info"><b>' + esc(x.qno || '-') + '</b> · ' + esc(x.cust || 'Müşteri adı yok') + '<div class="mute">' + durumNot(x) + '</div></div><div class="saved-btns"><button class="btn ghost" data-open="' + i + '">Aç</button><button class="btn ghost" data-copy="' + i + '">Kopya</button><button class="btn ghost" data-del="' + i + '">Sil</button></div>' +
+      '<div class="durumlar" role="group" aria-label="Teklif durumu">' + DURUM.map(d => '<button type="button" class="btn ghost' + (durumOf(x) === d[0] ? ' on' : '') + '" data-st="' + d[0] + '" data-i="' + i + '" aria-pressed="' + (durumOf(x) === d[0]) + '">' + d[1] + '</button>').join('') + '</div></div>').join('') || '<div class="empty">Bu durumda teklif yok.</div>');
 }
 $('savedList').addEventListener('click', e => {
+  const sz = e.target.closest('[data-suz]'); if (sz) { durumSuz = sz.dataset.suz; renderSaved(); return; }
+  const st = e.target.closest('[data-st]');
+  if (st) { const a = readList(); const x = a[+st.dataset.i]; if (!x) return; x.durum = st.dataset.st; if (!writeList(a)) { $('saved').textContent = 'Durum kaydedilemedi: tarayıcı depolaması kapalı olabilir.'; } renderSaved(); return; }
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
   const c = e.target.closest('[data-copy]');
   if (c) {
