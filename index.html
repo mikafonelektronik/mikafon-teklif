@@ -638,7 +638,7 @@ function renderQuote() {
     else fx.hidden = true; }
 
   const dateTR = (() => { try { return new Date($('qdate').value + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (x) { return $('qdate').value; } })();
-  const unitTxt = n => n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ' + (cur === 'TRY' ? 'TL' : cur);
+  const unitTxt = n => n.toLocaleString('tr-TR', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + (cur === 'TRY' ? 'TL' : cur);
   const sMoney = n => (incomplete ? '—' : unitTxt(n));
   const rowsHTML = state.lines.map(l => {
     const r = conv1(l.cu);
