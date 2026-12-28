@@ -1670,7 +1670,7 @@ function showCustHist() {
   const q = $('cust').value.trim().toLocaleLowerCase('tr-TR');
   const box = $('custHist');
   if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
-  const hits = readList().map((x, i) => ({ x, i })).filter(h => (h.x.cust || '').toLocaleLowerCase('tr-TR').includes(q)).slice(0, 5);
+  const hits = readList().map((x, i) => ({ x, i })).filter(h => (h.x.cust || '').toLocaleLowerCase('tr-TR').includes(q) || (h.x.qno || '').toLocaleLowerCase('tr-TR').includes(q)).slice(0, 200);
   box.hidden = !hits.length;
   box.innerHTML = hits.map(h => '<button type="button" class="btn ghost sm" data-hist="' + h.i + '">' + esc(h.x.qno || '-') + ' · ' + esc((h.x.data && h.x.data.qdate) || '') + '</button>').join(' ');
 }
