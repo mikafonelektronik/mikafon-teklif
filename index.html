@@ -1675,7 +1675,7 @@ $('custHist').addEventListener('click', e => {
 $('qno').addEventListener('input', checkQnoDup);
 $('brandHome').addEventListener('click', e => { e.preventDefault(); location.reload(); });
 $('jpegClose').addEventListener('click', () => { $('jpegBox').hidden = true; });
-$('save').addEventListener('click', () => { const ok = persist() && saveQuote(); renderSaved(); $('saved').textContent = ok ? 'Taslak bu tarayıcıda kaydedildi.' : 'Taslak kaydedilemedi: tarayıcı depolaması kapalı olabilir.'; setTimeout(() => $('saved').textContent = '', 3000); });
+$('save').addEventListener('click', () => { const r = persist() && saveQuote(); const ok = r === true; renderSaved(); $('saved').textContent = ok ? 'Taslak bu tarayıcıda kaydedildi.' : r === 'dup' ? 'Bu teklif no başka bir müşteriye ait; kaydedilmedi. Yeni bir teklif no seçin.' : 'Taslak kaydedilemedi: tarayıcı depolaması kapalı olabilir.'; setTimeout(() => $('saved').textContent = '', 3000); });
 const LIST_KEY = 'mikafon_teklifler_v1';
 function readList() { try { return JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); } catch (e) { return []; } }
 function writeList(a) { try { localStorage.setItem(LIST_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
@@ -1683,6 +1683,7 @@ function saveQuote() {
   const o = { lines: state.lines }; FIELDS.forEach(k => { o[k] = $(k).value; });
   const list = readList(); const item = { qno: o.qno, cust: o.cust, savedAt: new Date().toISOString(), data: o };
   const i = list.findIndex(x => x.qno === o.qno);
+  if (i >= 0 && list[i].cust !== o.cust) return 'dup';
   if (i >= 0 && list[i].durum) item.durum = list[i].durum;
   if (i >= 0) list[i] = item; else list.unshift(item);
   return writeList(list);
