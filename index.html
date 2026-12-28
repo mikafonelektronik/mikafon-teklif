@@ -749,7 +749,11 @@ function restore() {
 }
 function newQuoteNo() {
   const d = new Date();
-  return 'MKF-' + todayISO().replace(/-/g, '') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+  const base = 'MKF-' + todayISO().replace(/-/g, '') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+  const used = new Set(readList().map(x => x.qno));
+  let no = base, n = 2;
+  while (used.has(no)) no = base + '-' + n++;
+  return no;
 }
 // Aynı teklif numarası ikinci kez kullanılırsa uyarı verir
 function checkQnoDup() {
