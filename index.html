@@ -442,7 +442,7 @@ body.rowdrag,body.rowdrag *{-webkit-user-select:none!important;user-select:none!
         </div>
       </div>
       <div class="saved" id="saved"></div>
-      <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kayıtlı teklifler</div><div id="savedList"></div></div>
+      <div class="cust-card" style="margin-top:12px"><div class="cust-h" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><span>Kayıtlı teklifler <span class="mute" id="savedCount" style="text-transform:none;letter-spacing:0"></span></span><button type="button" class="btn del sm" id="savedToggle" aria-expanded="true">Gizle</button></div><div id="savedBody"><div id="savedList"></div></div></div>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Teknik föyler</div><div id="foyList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="foyAll">Tümünü indir (ZIP)</button><span class="mute" id="foyMsg"></span></div></div>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kurumsal belgeler</div><div class="saved-row"><div class="saved-info"><b>TSE-HYB Hizmet Yeterlilik Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-01-tse-hyb.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>TÜR Teknolojik Ürün Deneyim Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-02-tur.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (Türkak)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-03-iso-turkak.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (DAkkS)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-04-iso-dakks.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="kurAll">Tümünü indir (ZIP)</button><span class="mute" id="kurMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">CE belgeleri</div><div id="ceList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="ceAll">Tümünü indir (ZIP)</button><span class="mute" id="ceMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">EN 54 sertifikaları</div><div id="sertList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="sertAll">Tümünü indir (ZIP)</button><span class="mute" id="sertMsg"></span></div></div>
     </div>
@@ -1827,8 +1827,21 @@ function durumNot(x) {
   const son = (parseInt(x.data.valid, 10) || 15) - g;
   return esc(tr) + ' · ' + (g ? g + ' gündür bekliyor' : 'bugün') + (son < 0 ? '<div class="gec">Geçerlilik süresi doldu</div>' : son <= 3 ? '<div class="gec">' + (son ? 'Geçerliliğin bitmesine ' + son + ' gün kaldı' : 'Geçerlilik bugün bitiyor') + '</div>' : '');
 }
+// Kayıtlı teklifler: Göster / Gizle (kırmızı Gizle, yeşil Göster)
+function savedAcikMi() { try { return localStorage.getItem('mikafon_kayit_acik') !== '0'; } catch (e) { return true; } }
+function savedGoster(a) {
+  const b = $('savedToggle'); const g = $('savedBody');
+  g.hidden = !a; b.textContent = a ? 'Gizle' : 'Göster';
+  b.className = a ? 'btn del sm' : 'btn sm';
+  b.style.cssText = a ? '' : 'background:#2e9e5b;color:#fff;border:1px solid #2e9e5b';
+  b.setAttribute('aria-expanded', String(a));
+  try { localStorage.setItem('mikafon_kayit_acik', a ? '1' : '0'); } catch (e) {}
+}
+$('savedToggle').addEventListener('click', () => savedGoster($('savedBody').hidden));
+savedGoster(savedAcikMi());
 function renderSaved() {
   const box = $('savedList'); const list = readList();
+  $('savedCount').textContent = '(' + list.length + ')';
   if (!list.length) { box.innerHTML = '<div class="empty">Henüz kayıtlı teklif yok.</div>'; return; }
   const say = k => list.filter(x => !k || durumOf(x) === k).length;
   let rows = list.map((x, i) => ({ x, i })).filter(h => !durumSuz || durumOf(h.x) === durumSuz);
