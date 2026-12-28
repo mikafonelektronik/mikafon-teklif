@@ -115,6 +115,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);outline-of
 .prod .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .prod .side{flex-direction:row;align-items:center;width:auto;gap:6px}
 .prod .pr{font-weight:600;color:var(--navy);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;width:124px;height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.prod .pr{width:152px;padding:0;border-color:#bcd3ea;background:#eef5fc;color:#0d4f8c;font-weight:700;font-size:13px;line-height:1}
+.prod .pr b{flex:1;height:32px;margin-left:3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 8px;border-radius:8px;background:linear-gradient(180deg,#2a8df5,#0d58de);color:#fff;font-size:15px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.prod .pr i{flex:none;min-width:24px;text-align:center;padding:0 8px;font-style:normal;font-size:12px}
+@media (max-width:600px){.prod .side .pr{width:152px;flex:none}}
 .prod .prow{display:flex;gap:6px;align-items:center;justify-content:flex-end;width:auto}
 .prod .prow button{transition:background .15s,border-color .15s,box-shadow .15s}
 .prod .prow button:hover{box-shadow:0 3px 10px rgba(10,26,47,.14);border-color:var(--blue)}
@@ -491,6 +494,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : NaN; };
 const fmt = (n, cur) => SYM[cur] + Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const kutu18 = (n, cur) => '<b>' + fmt(n, cur).slice(SYM[cur].length) + '</b><i>' + ({ TRY: 'TL', USD: 'USD', EUR: 'EURO' })[cur] + '</i>';
 const todayISO = () => new Date().toLocaleDateString('sv-SE');
 
 // Bir birim TL karşılığı: USD, EUR veya TRY için
@@ -548,7 +552,7 @@ function renderList() {
   $('plist').innerHTML = items.map(p => {
     const r = conv1(p.cu);
     let price = 'Fiyat sorunuz';
-    if (p.amt != null) price = p.cu === 'EUR' ? fmt(p.amt, 'EUR') : (isNaN(r) ? 'Kur girin' : fmt(p.amt * r, $('cur').value));
+    if (p.amt != null) price = p.cu === 'EUR' ? kutu18(p.amt, 'EUR') : (isNaN(r) ? 'Kur girin' : kutu18(p.amt * r, $('cur').value));
     return `
     <div class="prod">
       <div class="pimg">${p.img ? `<img loading="lazy" src="${esc(IMG_BASE + p.img)}" alt="">` : ''}</div>
