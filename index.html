@@ -441,7 +441,7 @@ body.rowdrag,body.rowdrag *{-webkit-user-select:none!important;user-select:none!
         </div>
       </div>
       <div class="saved" id="saved"></div>
-      <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kayıtlı teklifler</div><div id="savedList"></div></div>
+      <details class="tools" id="savedTools" style="margin-top:12px"><summary><span class="sum-t">Kayıtlı teklifler</span><span class="sum-sep">·</span><span class="sum-t" id="savedSum"></span><span class="sum-chev" aria-hidden="true">▾</span></summary><div class="cust-card"><div id="savedList"></div></div></details>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Teknik föyler</div><div id="foyList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="foyAll">Tümünü indir (ZIP)</button><span class="mute" id="foyMsg"></span></div></div>
       <div class="cust-card" style="margin-top:12px"><div class="cust-h">Kurumsal belgeler</div><div class="saved-row"><div class="saved-info"><b>TSE-HYB Hizmet Yeterlilik Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-01-tse-hyb.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>TÜR Teknolojik Ürün Deneyim Belgesi</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-02-tur.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (Türkak)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-03-iso-turkak.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div class="saved-row"><div class="saved-info"><b>ISO 9001:2015 Belgesi (DAkkS)</b></div><div class="saved-btns"><a class="btn ghost sm" href="sertifika/kurumsal-04-iso-dakks.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF aç</a></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="kurAll">Tümünü indir (ZIP)</button><span class="mute" id="kurMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">CE belgeleri</div><div id="ceList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="ceAll">Tümünü indir (ZIP)</button><span class="mute" id="ceMsg"></span></div></div><div class="cust-card" style="margin-top:12px"><div class="cust-h">EN 54 sertifikaları</div><div id="sertList"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="sertAll">Tümünü indir (ZIP)</button><span class="mute" id="sertMsg"></span></div></div>
     </div>
@@ -1824,6 +1824,7 @@ function durumNot(x) {
 }
 function renderSaved() {
   const box = $('savedList'); const list = readList();
+  $('savedSum').textContent = '(' + list.length + ')';
   if (!list.length) { box.innerHTML = '<div class="empty">Henüz kayıtlı teklif yok.</div>'; return; }
   const say = k => list.filter(x => !k || durumOf(x) === k).length;
   let rows = list.map((x, i) => ({ x, i })).filter(h => !durumSuz || durumOf(h.x) === durumSuz);
